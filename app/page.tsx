@@ -1,211 +1,116 @@
-import type { Metadata } from "next";
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
-import Nav from "@/components/Nav";
-import Footer from "@/components/Footer";
-import ContactSection from "@/components/ContactSection";
-import CategoryCard from "@/components/CategoryCard";
-import { createClient } from "@/lib/supabase/server";
+import SiteShell from "@/components/SiteShell";
+import PhotoFeature from "@/components/PhotoFeature";
+import CategoryCards from "@/components/CategoryCards";
+import { getItems, getSettings, thumbOf } from "@/lib/content";
 import { CATEGORIES } from "@/lib/constants";
-
-export const metadata: Metadata = {
-  title: "chrisdotmedia — Media & Marketing by Christian Del Pilar",
-  description:
-    "Photography, graphic design, motion design, film, and marketing — portfolio of Christian Del Pilar, Florida.",
-};
 
 export const revalidate = 60;
 
-const DISCIPLINES = [
-  "Photography",
-  "Motion Design",
-  "Film",
-  "Graphic Design",
-  "Marketing",
-  "Photography",
-  "Motion Design",
-  "Film",
-  "Graphic Design",
-  "Marketing",
-];
+const MARQUEE = ["Photography", "Motion design", "Landing pages", "Cinematography"];
 
 export default async function HomePage() {
-  const supabase = await createClient();
+  const [s, items] = await Promise.all([getSettings(), getItems()]);
 
-  // Fetch site settings
-  const { data: settings } = await supabase
-    .from("site_settings")
-    .select("*")
-    .single();
-
-  // Fetch one visible thumbnail per category for the cards
-  const thumbnailMap: Record<string, string | undefined> = {};
-  await Promise.all(
-    CATEGORIES.map(async (cat) => {
-      const { data } = await supabase
-        .from("portfolio_items")
-        .select("url, poster_url, media_type")
-        .eq("category", cat.slug)
-        .eq("visible", true)
-        .order("display_order", { ascending: true })
-        .limit(1)
-        .single();
-      if (data) {
-        thumbnailMap[cat.slug] =
-          data.media_type === "youtube"
-            ? `https://img.youtube.com/vi/${data.url.match(/(?:v=|youtu\.be\/)([^&?/\s]+)/)?.[1]}/hqdefault.jpg`
-            : data.poster_url ?? data.url;
-      }
-    })
-  );
-
-  const heroLine1 = settings?.hero_line_1 ?? "Christian";
-  const heroLine2 = settings?.hero_line_2 ?? "Del Pilar";
-  const heroLine3 = settings?.hero_line_3 ?? "media & marketing.";
-  const heroLede =
-    settings?.hero_lede ??
-    "Photographer. Motion designer. Marketer. Based in Florida.";
+  const photos = items.filter((i) => i.category === "photo").slice(0, 5);
+  const others = CATEGORIES.filter((c) => c.slug !== "photo")
+    .map((c) => ({ cat: c, first: items.find((i) => i.category === c.slug) }))
+    .filter((x) => x.first)
+    .map(({ cat, first }) => ({ label: cat.label, href: cat.href, thumb: thumbOf(first!) }));
 
   return (
-    <>
-      <Nav />
-
-      {/* ── Hero ─────────────────────────────────────── */}
-      <section className="relative min-h-screen bg-cdm-black flex flex-col justify-end pb-20 px-6 overflow-hidden">
-        {/* Radial glow */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(ellipse 60% 50% at 70% 50%, rgba(245,166,35,0.08), transparent)",
-          }}
-        />
-
-        <div className="max-w-7xl mx-auto w-full relative z-10">
-          {/* Status indicator */}
-          <div className="flex items-center gap-2 mb-8">
-            <span
-              className="w-2 h-2 rounded-full bg-green-400 animate-pulse"
-              aria-hidden="true"
-            />
-            <span className="text-label text-cdm-gray-3">
-              Available for work
-            </span>
-          </div>
-
-          {/* Title */}
-          <h1 className="text-display text-white mb-6 leading-none">
-            <span className="block">{heroLine1}</span>
-            <span className="block">{heroLine2}</span>
-            <span className="block gradient-text">{heroLine3}</span>
+    <SiteShell settings={s}>
+      <section className="hero">
+        <div className="hero-inner">
+          <h1 className="hero-title">
+            {s.hero_line_1}
+            <br />
+            {s.hero_line_2}
+            <span className="gt">.</span>
+            <br />
+            <span className="gt">{s.hero_line_3}</span>
           </h1>
-
-          {/* Lede + CTAs */}
-          <div className="flex flex-col sm:flex-row sm:items-end gap-8 mt-6">
-            <p className="text-cdm-gray-2 text-base max-w-sm leading-relaxed flex-1">
-              {heroLede}
-            </p>
-            <div className="flex gap-3 flex-shrink-0">
-              <Link href="/photography" className="btn-primary">
-                See the work
+          <div className="hero-bottom">
+            <p className="hero-intro">{s.hero_lede}</p>
+            <div className="btns">
+              <Link className="btn solid" href="/works/photography">
+                Photography
               </Link>
-              <Link href="/case-study" className="btn-ghost text-white">
-                Case study
-              </Link>
+              <a className="btn line" href="#work">
+                Selected work
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Discipline marquee ───────────────────────── */}
-      <div className="bg-cdm-off-white py-5 overflow-hidden border-y border-cdm-rule">
-        <div
-          className="flex gap-10 whitespace-nowrap"
-          style={{
-            animation: "marquee 25s linear infinite",
-          }}
-          aria-hidden="true"
-        >
-          {[...DISCIPLINES, ...DISCIPLINES].map((d, i) => (
-            <span key={i} className="text-label text-cdm-gray-2 flex-shrink-0">
-              {d}
-              <span className="mx-4 text-cdm-gray-3">·</span>
+      <div className="marquee" aria-hidden="true">
+        <div className="mt">
+          {[0, 1, 2, 3].map((i) => (
+            <span className="mi" key={i}>
+              {MARQUEE.map((m) => (
+                <span key={m} style={{ display: "contents" }}>
+                  {m} <span className="d" />
+                </span>
+              ))}
             </span>
           ))}
         </div>
       </div>
 
-      <style>{`
-        @keyframes marquee {
-          0%   { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-      `}</style>
-
-      {/* ── Category cards ───────────────────────────── */}
-      <section className="bg-cdm-white py-24 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-12">
-            <p className="text-label text-cdm-gray-3 mb-2">01 — Work</p>
-            <h2 className="text-section-title text-cdm-black">
-              Five disciplines.
-              <br />
-              <span className="gradient-text">One vision.</span>
+      <section className="section" id="photography">
+        <div className="sh">
+          <div>
+            <h2 className="st">
+              Photography<span className="gt">.</span>
             </h2>
+            <p className="sintro">{s.photography_intro}</p>
           </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {CATEGORIES.map((cat, i) => (
-              <CategoryCard
-                key={cat.slug}
-                href={cat.href}
-                label={cat.label}
-                thumbnail={thumbnailMap[cat.slug]}
-                index={i}
-              />
-            ))}
-          </div>
+          <Link className="more" href="/works/photography">
+            View all photography
+          </Link>
         </div>
+        <PhotoFeature items={photos} />
       </section>
 
-      {/* ── Case study teaser ────────────────────────── */}
-      <section className="bg-cdm-off-white py-24 px-6 border-t border-cdm-rule">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center gap-12">
-          <div className="flex-1">
-            <p className="text-label text-cdm-gray-3 mb-3">
-              02 — Case Study
-            </p>
-            <h2 className="text-section-title text-cdm-black mb-5">
-              charity: water
+      {others.length > 0 && (
+        <section className="section" id="work" style={{ paddingTop: 0, scrollMarginTop: 80 }}>
+          <div className="sh">
+            <h2 className="st">
+              Selected work<span className="gt">.</span>
             </h2>
-            <p className="text-cdm-gray-1 text-base leading-relaxed max-w-lg mb-8">
-              A spec campaign exploring how storytelling and design can drive
-              real-world impact for one of the world&apos;s most trusted
-              non-profits.
-            </p>
-            <Link href="/case-study" className="btn-primary">
-              Read the case study
-            </Link>
           </div>
+          <CategoryCards cards={others} />
+        </section>
+      )}
 
-          <div className="flex-1 aspect-video bg-cdm-black rounded-xl overflow-hidden relative">
-            <div className="absolute inset-0 bg-gradient-to-br from-cdm-black via-cdm-gray-1 to-cdm-black opacity-80" />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-label text-cdm-gray-3">
-                Case Study — charity: water
-              </span>
+      <section className="case">
+        <div className="ci">
+          <div className="sh">
+            <h2 className="st">
+              Case study<span className="gt">.</span>
+            </h2>
+          </div>
+          <div className="ch">
+            <div>
+              <span className="cap">Spec project, 2025</span>
+              <h3 className="cht">
+                charity: water
+                <br />
+                The Spring
+              </h3>
+              <p className="cld">{s.case_summary}</p>
+              <Link className="btn line" href="/case-study">
+                Read the case study
+              </Link>
+            </div>
+            <div className="cimg">
+              {s.case_image && <img src={s.case_image} alt="charity: water case study" />}
             </div>
           </div>
         </div>
       </section>
-
-      {/* ── Contact CTA ──────────────────────────────── */}
-      <ContactSection email={settings?.email} />
-
-      <Footer
-        email={settings?.email}
-        linkedin={settings?.linkedin ?? undefined}
-        instagram={settings?.instagram ?? undefined}
-      />
-    </>
+    </SiteShell>
   );
 }

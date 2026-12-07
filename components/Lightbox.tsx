@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
-import Image from "next/image";
+/* eslint-disable @next/next/no-img-element */
+import { useEffect } from "react";
 import type { PortfolioItem } from "@/lib/types";
 import {
   extractYouTubeId,
@@ -11,120 +11,47 @@ import {
 } from "@/lib/video-utils";
 
 interface LightboxProps {
-  item: PortfolioItem;
+  item: PortfolioItem | null;
   onClose: () => void;
 }
 
 export default function Lightbox({ item, onClose }: LightboxProps) {
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    },
-    [onClose]
-  );
-
   useEffect(() => {
-    document.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [handleKeyDown]);
+    if (!item) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [item, onClose]);
 
-  const renderContent = () => {
-    const { media_type, url } = item;
+  if (!item) return null;
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-    if (media_type === "youtube") {
-      const id = extractYouTubeId(url);
-      if (!id) return null;
-      return (
-        <iframe
-          src={getYouTubeEmbedUrl(id)}
-          allow="autoplay; encrypted-media"
-          allowFullScreen
-          className="w-full h-full"
-          title={item.title || "YouTube video"}
-        />
-      );
-    }
-
-    if (media_type === "vimeo") {
-      const id = extractVimeoId(url);
-      if (!id) return null;
-      return (
-        <iframe
-          src={getVimeoEmbedUrl(id)}
-          allow="autoplay; fullscreen"
-          allowFullScreen
-          className="w-full h-full"
-          title={item.title || "Vimeo video"}
-        />
-      );
-    }
-
-    if (media_type === "local_video" || media_type === "mp4") {
-      return (
-        <video
-          src={url}
-          poster={item.poster_url ?? undefined}
-          controls
-          autoPlay
-          playsInline
-          className="w-full h-full object-contain"
-        />
-      );
-    }
-
-    // Image
-    return (
-      <div className="relative w-full h-full">
-        <Image
-          src={url}
-          alt={item.title || "Portfolio image"}
-          fill
-          className="object-contain"
-          sizes="100vw"
-          priority
-        />
-      </div>
+  let content: React.ReactNode;
+  if (item.media_type === "youtube") {
+    const id = extractYouTubeId(item.url);
+    content = id && (
+      <iframe width="960" height="540" src={getYouTubeEmbedUrl(id)} allow="autoplay; encrypted-media" allowFullScreen onClick={stop} title={item.title || "Video"} />
     );
-  };
-
-  const isVideo = ["youtube", "vimeo", "local_video", "mp4"].includes(
-    item.media_type
-  );
+  } else if (item.media_type === "vimeo") {
+    const id = extractVimeoId(item.url);
+    content = id && (
+      <iframe width="960" height="540" src={getVimeoEmbedUrl(id)} allow="autoplay; fullscreen" allowFullScreen onClick={stop} title={item.title || "Video"} />
+    );
+  } else if (item.media_type === "mp4" || item.media_type === "local_video") {
+    content = (
+      <video controls autoPlay playsInline src={item.url} poster={item.poster_url ?? undefined} onClick={stop} />
+    );
+  } else {
+    content = <img src={item.url} alt={item.title || ""} onClick={stop} />;
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.title || "Portfolio item"}
-    >
-      {/* Content box — stop propagation so clicks inside don't close */}
-      <div
-        className={`relative ${isVideo ? "w-full max-w-5xl aspect-video" : "max-w-5xl max-h-[90vh] w-full h-full"}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {renderContent()}
-      </div>
-
-      {/* Close button */}
-      <button
-        onClick={onClose}
-        className="absolute top-5 right-5 text-white text-label hover:opacity-70 transition-opacity bg-white/10 rounded-full px-4 py-2"
-        aria-label="Close"
-      >
-        Close ✕
+    <div className="lb" onClick={onClose} role="dialog" aria-modal="true">
+      <button className="lbc" onClick={onClose} aria-label="Close">
+        ×
       </button>
-
-      {item.title && (
-        <p className="absolute bottom-5 left-1/2 -translate-x-1/2 text-white text-sm opacity-60">
-          {item.title}
-        </p>
-      )}
+      {content}
+      {item.title && <span className="cap">{item.title}</span>}
     </div>
   );
 }
