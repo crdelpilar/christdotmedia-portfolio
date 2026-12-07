@@ -2,16 +2,54 @@
 // (bucket "portfolio-uploads") and points the site at the new copies.
 //
 // Run once, from the project folder, after running the SQL migrations:
-//   node --env-file=.env.local scripts/copy-webflow-images.mjs
+//   node scripts/copy-webflow-images.mjs
 //
+// It reads your keys from .env.local in the project folder.
 // Safe to run again: anything already moved is skipped.
 
 import { createClient } from "@supabase/supabase-js";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+// Read .env.local ourselves so it works however the file was saved
+// (Windows line endings, UTF-8 with BOM, UTF-16 from PowerShell, quotes,
+// spaces around "=", or "export " in front).
+function loadEnvFile(file) {
+  if (!existsSync(file)) return false;
+  const buf = readFileSync(file);
+  let text;
+  if (buf[0] === 0xff && buf[1] === 0xfe) text = buf.toString("utf16le");
+  else if (buf[0] === 0xfe && buf[1] === 0xff) text = Buffer.from(buf).swap16().toString("utf16le");
+  else text = buf.toString("utf8");
+  text = text.replace(/^\uFEFF/, "");
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const m = line.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let value = m[2].trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    } else {
+      value = value.replace(/\s+#.*$/, "");
+    }
+    if (!process.env[m[1]]) process.env[m[1]] = value;
+  }
+  return true;
+}
+
+const envPath = resolve(process.cwd(), ".env.local");
+const found = loadEnvFile(envPath);
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+// The secret key (sb_secret_...) or the older service_role key both work.
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 if (!url || !key) {
-  console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
+  console.error(found ? `Read ${envPath}` : `Could not find ${envPath}. Run this from the project folder.`);
+  console.error(`NEXT_PUBLIC_SUPABASE_URL: ${url ? "found" : "MISSING"}`);
+  console.error(`SUPABASE_SERVICE_ROLE_KEY: ${key ? "found" : "MISSING (put your sb_secret_ key here)"}`);
+  const names = Object.keys(process.env).filter((n) => n.includes("SUPABASE"));
+  if (names.length) console.error(`Supabase names it did see: ${names.join(", ")}`);
   process.exit(1);
 }
 

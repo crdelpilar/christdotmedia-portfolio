@@ -41,7 +41,7 @@ cp .env.local.example .env.local
 3. Create an admin user: **Authentication → Users → Add user** (use email/password)
 4. Move the starter photos off Webflow and into Supabase Storage (needs `.env.local` filled in):
    ```bash
-   node --env-file=.env.local scripts/copy-webflow-images.mjs
+   node scripts/copy-webflow-images.mjs
    ```
 
 ### 4. Git LFS (for self-hosted videos)
