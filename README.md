@@ -11,7 +11,7 @@ Built with **Next.js 16** · **TypeScript** · **Tailwind CSS 4** · **Supabase*
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/your-username/christdotmedia-portfolio
+git clone https://github.com/crdelpilar/christdotmedia-portfolio
 cd christdotmedia-portfolio
 npm install
 ```
@@ -34,10 +34,15 @@ cp .env.local.example .env.local
 ### 3. Supabase setup
 
 1. Create a new Supabase project at [supabase.com](https://supabase.com)
-2. Run the migration in the SQL editor:  
-   Copy `supabase/migrations/001_initial.sql` → paste into **SQL Editor** → run
+2. Run the migrations in the SQL editor, in order. For each file, copy it → paste into **SQL Editor** → run:
+   - `supabase/migrations/001_initial.sql` (tables and access rules; skip if you already ran it)
+   - `supabase/migrations/002_v2_fields.sql` (new text fields for the v2 design)
+   - `supabase/migrations/003_v2_starter_content.sql` (v2 placeholder text and photos, plus the `portfolio-uploads` storage bucket)
 3. Create an admin user: **Authentication → Users → Add user** (use email/password)
-4. Create the storage bucket: **Storage → New bucket** → name it `portfolio-uploads` → enable **Public**
+4. Move the starter photos off Webflow and into Supabase Storage (needs `.env.local` filled in):
+   ```bash
+   node --env-file=.env.local scripts/copy-webflow-images.mjs
+   ```
 
 ### 4. Git LFS (for self-hosted videos)
 
@@ -87,11 +92,8 @@ Admin panel: [http://localhost:3000/admin](http://localhost:3000/admin)
 app/
   layout.tsx           Root layout + fonts
   page.tsx             Homepage
-  photography/         Category pages (×5)
-  graphic-design/
-  motion-design/
-  film/
-  marketing/
+  works/               Works hub page
+    [slug]/            One page per discipline (/works/photography etc.)
   case-study/          Full case study
   about/
   contact/
@@ -102,7 +104,8 @@ app/
     settings/
     auth/
 components/            Shared UI components
-lib/                   Types, constants, Supabase clients, utilities
+lib/                   Types, constants, Supabase clients, content helpers
+scripts/               One-off scripts (copy-webflow-images.mjs)
 public/
   images/              Portfolio images
   videos/              Self-hosted MP4s (Git LFS)

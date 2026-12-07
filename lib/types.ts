@@ -28,6 +28,14 @@ export interface SiteSettings {
   email: string;
   linkedin: string;
   instagram: string;
+  photography_intro: string;
+  case_image: string;
+  case_summary: string;
+  case_brief: string;
+  case_approach: string;
+  case_takeaway: string;
+  portrait_url: string;
+  contact_text: string;
   updated_at: string;
 }
 
@@ -89,6 +97,14 @@ export type Database = {
           email: string;
           linkedin: string;
           instagram: string;
+          photography_intro: string;
+          case_image: string;
+          case_summary: string;
+          case_brief: string;
+          case_approach: string;
+          case_takeaway: string;
+          portrait_url: string;
+          contact_text: string;
           updated_at: string;
         };
         Insert: {
@@ -103,6 +119,14 @@ export type Database = {
           email?: string;
           linkedin?: string;
           instagram?: string;
+          photography_intro?: string;
+          case_image?: string;
+          case_summary?: string;
+          case_brief?: string;
+          case_approach?: string;
+          case_takeaway?: string;
+          portrait_url?: string;
+          contact_text?: string;
           updated_at?: string;
         };
         Update: {
@@ -117,6 +141,14 @@ export type Database = {
           email?: string;
           linkedin?: string;
           instagram?: string;
+          photography_intro?: string;
+          case_image?: string;
+          case_summary?: string;
+          case_brief?: string;
+          case_approach?: string;
+          case_takeaway?: string;
+          portrait_url?: string;
+          contact_text?: string;
           updated_at?: string;
         };
         Relationships: [];

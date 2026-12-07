@@ -158,11 +158,19 @@ export default function AdminDashboard() {
                   ["hero_line_1", "Hero Line 1"],
                   ["hero_line_2", "Hero Line 2"],
                   ["hero_line_3", "Hero Line 3 (gradient)"],
-                  ["hero_lede", "Hero Lede"],
-                  ["about_lede", "About Lede"],
+                  ["hero_lede", "Hero Intro"],
+                  ["photography_intro", "Photography Intro"],
+                  ["case_image", "Case Study Image URL"],
+                  ["case_summary", "Case Study Summary"],
+                  ["case_brief", "Case Study: The Brief"],
+                  ["case_approach", "Case Study: Approach"],
+                  ["case_takeaway", "Case Study: Takeaway"],
+                  ["portrait_url", "About Portrait Image URL"],
+                  ["about_lede", "About Intro"],
                   ["about_p1", "About Paragraph 1"],
-                  ["about_p2", "About Paragraph 2"],
-                  ["email", "Email"],
+                  ["about_p2", "About Paragraph 2 (optional)"],
+                  ["contact_text", "Contact Line"],
+                  ["email", "Email (leave blank to hide)"],
                   ["linkedin", "LinkedIn URL"],
                   ["instagram", "Instagram URL"],
                 ] as [keyof SiteSettings, string][]
@@ -171,9 +179,18 @@ export default function AdminDashboard() {
                   <label className="text-label text-cdm-gray-2 block mb-1">
                     {label}
                   </label>
-                  {["about_p1", "about_p2", "hero_lede", "about_lede"].includes(
-                    field
-                  ) ? (
+                  {[
+                    "about_p1",
+                    "about_p2",
+                    "hero_lede",
+                    "about_lede",
+                    "photography_intro",
+                    "case_summary",
+                    "case_brief",
+                    "case_approach",
+                    "case_takeaway",
+                    "contact_text",
+                  ].includes(field) ? (
                     <textarea
                       value={(settings[field] as string) ?? ""}
                       onChange={(e) =>

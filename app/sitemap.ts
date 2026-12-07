@@ -6,11 +6,12 @@ const BASE_URL =
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "/",
-    "/photography",
-    "/graphic-design",
-    "/motion-design",
-    "/film",
-    "/marketing",
+    "/works",
+    "/works/photography",
+    "/works/graphic-design",
+    "/works/motion-design",
+    "/works/film",
+    "/works/marketing",
     "/case-study",
     "/about",
     "/contact",
