@@ -34,10 +34,7 @@ export default async function HomePage() {
           <div className="hero-bottom">
             <p className="hero-intro">{s.hero_lede}</p>
             <div className="btns">
-              <Link className="btn solid" href="/works/photography">
-                Photography
-              </Link>
-              <a className="btn line" href="#work">
+              <a className="btn solid" href="#work">
                 Selected work
               </a>
             </div>

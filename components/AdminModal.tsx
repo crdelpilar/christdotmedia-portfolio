@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import type { PortfolioItem, Category, MediaType } from "@/lib/types";
 import { detectMediaType } from "@/lib/video-utils";
+import { resizeImage } from "@/lib/resize-image";
 
 interface AdminModalProps {
   item?: PortfolioItem | null;
@@ -39,6 +40,31 @@ export default function AdminModal({
     item?.media_type ?? "image"
   );
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setUploadError("");
+    try {
+      const resized = await resizeImage(file);
+      const body = new FormData();
+      body.append("file", resized);
+      body.append("name", file.name);
+      const res = await fetch("/api/upload", { method: "POST", body });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Upload failed");
+      setUrl(json.url);
+      setMediaType("image");
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
 
   // Auto-detect media type from URL
   useEffect(() => {
@@ -91,6 +117,30 @@ export default function AdminModal({
               className="w-full border border-cdm-rule rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cdm-orange/40"
             />
           </div>
+
+          {/* Upload */}
+          {mediaType === "image" && (
+            <div>
+              <label className="text-label text-cdm-gray-2 block mb-1">
+                Upload a photo
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                onChange={handleUpload}
+                disabled={uploading}
+                className="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-cdm-off-white file:px-3 file:py-2 file:text-sm file:font-semibold"
+              />
+              {uploading && (
+                <p className="text-xs text-cdm-gray-2 mt-1">Resizing and uploading…</p>
+              )}
+              {uploadError && <p className="text-xs text-red-600 mt-1">{uploadError}</p>}
+              {url && !uploading && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={url} alt="" className="mt-2 h-24 rounded-md object-cover" />
+              )}
+            </div>
+          )}
 
           {/* URL */}
           <div>
@@ -145,7 +195,7 @@ export default function AdminModal({
           <div className="flex gap-3 pt-2">
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploading}
               className="btn-primary flex-1 py-2.5"
             >
               {saving ? "Saving…" : "Save"}
